@@ -18,7 +18,6 @@
         </activity>
 
         <service android:name="com.example.myassistant.FloatingIconService"
-            android:foregroundServiceType="specialUse"
             android:exported="false" />
     </application>
 </manifest>
