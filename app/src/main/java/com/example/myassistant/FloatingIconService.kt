@@ -2,7 +2,6 @@ package com.example.myassistant
 
 import android.app.*
 import android.content.Intent
-import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
 import android.view.*
@@ -35,6 +34,7 @@ class FloatingIconService : Service() {
             .setContentTitle("Assistant Running")
             .setSmallIcon(android.R.drawable.ic_menu_info_details)
             .build()
+        
         startForeground(1, notif)
     }
 
@@ -53,7 +53,7 @@ class FloatingIconService : Service() {
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             else WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-            PixelFormat.TRANSLUCENT
+            android.graphics.PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             x = 50; y = 300
@@ -86,7 +86,7 @@ class FloatingIconService : Service() {
             while (isActive) {
                 iconView.text = icons[i % icons.size]
                 i++
-                delay(120_000L) // 2 minutes
+                delay(120_000L)
             }
         }
     }
