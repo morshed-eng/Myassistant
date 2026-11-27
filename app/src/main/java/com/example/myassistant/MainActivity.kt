@@ -35,11 +35,7 @@ class FloatingIconService : Service() {
             .setSmallIcon(android.R.drawable.ic_menu_info_details)
             .build()
         
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(1, notif, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(1, notif)
-        }
+        startForeground(1, notif)
     }
 
     private fun showFloatingIcon() {
@@ -90,7 +86,7 @@ class FloatingIconService : Service() {
             while (isActive) {
                 iconView.text = icons[i % icons.size]
                 i++
-                delay(120_000L) // 2 minutes
+                delay(120_000L)
             }
         }
     }
