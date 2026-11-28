@@ -58,7 +58,6 @@ class FloatingIconService : Service() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
 
         videoView = VideoView(this).apply {
-            // আপনার দেওয়া নতুন ভিডিওর লিংক এখানে বসানো হয়েছে
             setVideoURI(Uri.parse("https://drive.google.com/uc?export=download&id=1LxMia1xh6OjHDirB57DhLEAOiJ7XvIp8"))
             setOnPreparedListener { mp ->
                 mp.isLooping = true
@@ -140,7 +139,8 @@ class FloatingIconService : Service() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 val state = intent?.getStringExtra(TelephonyManager.EXTRA_STATE)
                 if (state == TelephonyManager.EXTRA_STATE_RINGING) {
-                    val incomingNumber = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
+                    // এখানে intent? ব্যবহার করা হয়েছে, যা null হলেও অ্যাপ ক্র্যাশ করবে না
+                    val incomingNumber = intent?.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
                     val name = incomingNumber ?: "Unknown"
                     tts?.speak("your $name called you", TextToSpeech.QUEUE_FLUSH, null, "call")
                 }
