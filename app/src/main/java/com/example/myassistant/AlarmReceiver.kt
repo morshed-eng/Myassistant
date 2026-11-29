@@ -9,19 +9,22 @@ import android.speech.tts.TextToSpeech
 import java.util.Locale
 
 class AlarmReceiver : BroadcastReceiver() {
+    private var tts: TextToSpeech? = null
+    private var mediaPlayer: MediaPlayer? = null
+
     override fun onReceive(context: Context, intent: Intent) {
-        val tts = TextToSpeech(context) { status ->
+        tts = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                tts.language = Locale.US
+                tts?.language = Locale.US
                 val msg = "সময় হয়ে গেছে, তোমার কাজ করার কথা ছিল। উঠো। উঠে এই অ্যালার্ম বন্ধ করো। Hello Hello"
-                tts.speak(msg, TextToSpeech.QUEUE_FLUSH, null, "alarm")
+                tts?.speak(msg, TextToSpeech.QUEUE_FLUSH, null, "alarm")
             }
         }
 
         try {
             val ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            val mediaPlayer = MediaPlayer.create(context, ringtoneUri)
-            mediaPlayer.start()
+            mediaPlayer = MediaPlayer.create(context, ringtoneUri)
+            mediaPlayer?.start()
         } catch (e: Exception) {
             e.printStackTrace()
         }
