@@ -9,7 +9,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.view.*
-import android.widget.VideoView
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.speech.tts.TextToSpeech
 import android.app.usage.UsageStatsManager
 import android.telephony.TelephonyManager
@@ -22,7 +23,7 @@ class FloatingIconService : Service() {
 
     private lateinit var windowManager: WindowManager
     private lateinit var floatingView: View
-    private lateinit var videoView: VideoView
+    private lateinit var webView: WebView
     private val scope = CoroutineScope(Dispatchers.Main + Job())
     private var tts: TextToSpeech? = null
 
@@ -33,6 +34,7 @@ class FloatingIconService : Service() {
         setupTts()
         startScreenTimeTracker()
         registerReceivers()
+        startCalendarCheck()
     }
 
     private fun setupTts() {
@@ -57,13 +59,14 @@ class FloatingIconService : Service() {
     private fun showFloatingVideo() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
 
-        videoView = VideoView(this).apply {
-            setVideoURI(Uri.parse("https://drive.google.com/uc?export=download&id=1LxMia1xh6OjHDirB57DhLEAOiJ7XvIp8"))
-            setOnPreparedListener { mp ->
-                mp.isLooping = true
-                mp.setVolume(0f, 0f)
-                start()
-            }
+        webView = WebView(this).apply {
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            settings.javaScriptEnabled = true
+            webViewClient = WebViewClient()
+            
+            // আপনার ভিডিওর এমবেড লিংক
+            val videoUrl = "https://drive.google.com/file/d/1LxMia1xh6OjHDirB57DhLEAOiJ7XvIp8/preview"
+            loadUrl(videoUrl)
         }
 
         val params = WindowManager.LayoutParams(
@@ -76,7 +79,7 @@ class FloatingIconService : Service() {
             x = 50; y = 300
         }
 
-        videoView.setOnTouchListener(object : View.OnTouchListener {
+        webView.setOnTouchListener(object : View.OnTouchListener {
             var initX = 0; var initY = 0
             var touchX = 0f; var touchY = 0f
             override fun onTouch(v: View, e: MotionEvent): Boolean {
@@ -95,7 +98,7 @@ class FloatingIconService : Service() {
             }
         })
 
-        floatingView = videoView
+        floatingView = webView
         windowManager.addView(floatingView, params)
     }
 
@@ -139,7 +142,6 @@ class FloatingIconService : Service() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 val state = intent?.getStringExtra(TelephonyManager.EXTRA_STATE)
                 if (state == TelephonyManager.EXTRA_STATE_RINGING) {
-                    // এখানে intent? ব্যবহার করা হয়েছে, যা null হলেও অ্যাপ ক্র্যাশ করবে না
                     val incomingNumber = intent?.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
                     val name = incomingNumber ?: "Unknown"
                     tts?.speak("your $name called you", TextToSpeech.QUEUE_FLUSH, null, "call")
@@ -166,7 +168,16 @@ class FloatingIconService : Service() {
         registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_POWER_CONNECTED))
     }
 
+    // --- ক্যালেন্ডার চেক শুরু করার ফাংশন ---
+    private fun startCalendarCheck() {
+        val calendarHelper = CalendarHelper(this) { eventName ->
+            tts?.speak("Good morning! আজকের দিনটা তোমার জন্য স্পেশাল। তুমি এই দিনটা ক্যালেন্ডারে $eventName নামে সেভ করে রেখেছো। Have a good day!", TextToSpeech.QUEUE_FLUSH, null, "cal")
+        }
+        calendarHelper.startChecking()
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
+    
     override fun onDestroy() {
         super.onDestroy()
         scope.cancel()
