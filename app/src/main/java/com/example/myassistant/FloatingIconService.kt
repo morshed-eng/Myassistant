@@ -5,12 +5,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.view.*
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import android.widget.TextView
 import android.speech.tts.TextToSpeech
 import android.app.usage.UsageStatsManager
 import android.telephony.TelephonyManager
@@ -23,14 +21,16 @@ class FloatingIconService : Service() {
 
     private lateinit var windowManager: WindowManager
     private lateinit var floatingView: View
-    private lateinit var webView: WebView
+    private lateinit var iconView: TextView
     private val scope = CoroutineScope(Dispatchers.Main + Job())
     private var tts: TextToSpeech? = null
+
+    private val icons = listOf("🙂","😇","😊","😄","😃","😘","😌","😋","😛","🤗","😶","🙄","😶‍🌫","😗","😄","🙃","🤧","😷","🥸")
 
     override fun onCreate() {
         super.onCreate()
         startAsForeground()
-        showFloatingVideo()
+        showFloatingIcon()
         setupTts()
         startScreenTimeTracker()
         registerReceivers()
@@ -56,21 +56,17 @@ class FloatingIconService : Service() {
         startForeground(1, notif)
     }
 
-    private fun showFloatingVideo() {
+    private fun showFloatingIcon() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
 
-        webView = WebView(this).apply {
-            setBackgroundColor(android.graphics.Color.TRANSPARENT)
-            settings.javaScriptEnabled = true
-            webViewClient = WebViewClient()
-            
-            // আপনার ভিডিওর এমবেড লিংক
-            val videoUrl = "https://drive.google.com/file/d/1LxMia1xh6OjHDirB57DhLEAOiJ7XvIp8/preview"
-            loadUrl(videoUrl)
+        iconView = TextView(this).apply {
+            text = icons[0]
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 60f)
         }
 
         val params = WindowManager.LayoutParams(
-            400, 300,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             android.graphics.PixelFormat.TRANSLUCENT
@@ -79,7 +75,7 @@ class FloatingIconService : Service() {
             x = 50; y = 300
         }
 
-        webView.setOnTouchListener(object : View.OnTouchListener {
+        iconView.setOnTouchListener(object : View.OnTouchListener {
             var initX = 0; var initY = 0
             var touchX = 0f; var touchY = 0f
             override fun onTouch(v: View, e: MotionEvent): Boolean {
@@ -98,8 +94,17 @@ class FloatingIconService : Service() {
             }
         })
 
-        floatingView = webView
+        floatingView = iconView
         windowManager.addView(floatingView, params)
+
+        scope.launch {
+            var i = 0
+            while (isActive) {
+                iconView.text = icons[i % icons.size]
+                i++
+                delay(120_000L)
+            }
+        }
     }
 
     private fun startScreenTimeTracker() {
@@ -115,9 +120,25 @@ class FloatingIconService : Service() {
                         4 -> "your screen time hit 4 hours today 😊"
                         5 -> "your screen time hit 5 hours today 😝"
                         6 -> "your screen time hit 6 hours today 😜"
-                        7 -> "your screen time hit 7 hours today, put the phone down now 😒"
-                        8 -> "your screen time hit 8 hours today, are you serious 😤"
-                        else -> "your screen time hit $hours hours today, please rest"
+                        7 -> "your screen time hit 7 hours today, put the phone down now! 😒"
+                        8 -> "your screen time hit 8 hours today, are you serious? 😤"
+                        9 -> "your screen time hit 9 hours today, enough now! 😑"
+                        10 -> "your screen time hit 10 hours today, stop it right now! 😠"
+                        11 -> "your screen time hit 11 hours today, i am really angry now! 😡"
+                        12 -> "your screen time hit 12 hours today, put the phone down or else! 🤬"
+                        13 -> "your screen time hit 13 hours today, have you lost your mind? 😵"
+                        14 -> "your screen time hit 14 hours today, i said put it down! 🤯"
+                        15 -> "your screen time hit 15 hours today, this is too much now! 😖"
+                        16 -> "your screen time hit 16 hours today, stop staring at the phone! 😫"
+                        17 -> "your screen time hit 17 hours today, i am done telling you! 💥"
+                        18 -> "your screen time hit 18 hours today, put it down right now! 🔥"
+                        19 -> "your screen time hit 19 hours today, do you even hear me? 😤"
+                        20 -> "your screen time hit 20 hours today, this is not funny anymore! 😩"
+                        21 -> "your screen time hit 21 hours today, enough is enough! 😑"
+                        22 -> "your screen time hit 22 hours today, i will take the phone away! 🙄"
+                        23 -> "your screen time hit 23 hours today, last warning! 💣"
+                        24 -> "your screen time hit 24 hours today, full day on phone, seriously? 😵"
+                        else -> "your screen time hit $hours hours today"
                     }
                     tts?.speak(msg, TextToSpeech.QUEUE_FLUSH, null, "st")
                 }
@@ -168,7 +189,6 @@ class FloatingIconService : Service() {
         registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_POWER_CONNECTED))
     }
 
-    // --- ক্যালেন্ডার চেক শুরু করার ফাংশন ---
     private fun startCalendarCheck() {
         val calendarHelper = CalendarHelper(this) { eventName ->
             tts?.speak("Good morning! আজকের দিনটা তোমার জন্য স্পেশাল। তুমি এই দিনটা ক্যালেন্ডারে $eventName নামে সেভ করে রেখেছো। Have a good day!", TextToSpeech.QUEUE_FLUSH, null, "cal")
@@ -177,7 +197,6 @@ class FloatingIconService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
-    
     override fun onDestroy() {
         super.onDestroy()
         scope.cancel()
