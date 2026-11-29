@@ -1,17 +1,21 @@
 package com.example.myassistant
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.*
 import android.graphics.Color
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import java.util.Calendar
 
 class MainActivity : Activity() {
@@ -31,7 +35,7 @@ class MainActivity : Activity() {
         }
 
         val btnPermission = Button(this).apply {
-            text = "Permissions দিন"
+            text = "Overlay Permission দিন"
             setOnClickListener {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
                     val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
@@ -41,6 +45,24 @@ class MainActivity : Activity() {
                 }
             }
         }
+
+        val btnCalendar = Button(this).apply {
+            text = "Calendar Permission দিন"
+            setOnClickListener {
+                if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+                    ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.READ_CALENDAR), 101)
+                } else {
+                    Toast.makeText(this@MainActivity, "Calendar Permission দেওয়া আছে", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        // ফিচার অন/অফ সুইচগুলো
+        val switchEmoji = Switch(this).apply { text = "ভাসমান ইমোজি (On/Off)"; isChecked = true }
+        val switchVoice = Switch(this).apply { text = "ভয়েস (On/Off)"; isChecked = true }
+        val switchBattery = Switch(this).apply { text = "ব্যাটারি ভয়েস (On/Off)"; isChecked = true }
+        val switchScreenTime = Switch(this).apply { text = "স্ক্রিন টাইম (On/Off)"; isChecked = true }
+        val switchCall = Switch(this).apply { text = "কল ভয়েস (On/Off)"; isChecked = true }
 
         val btnAlarm = Button(this).apply {
             text = "কাস্টম অ্যালার্ম সেট করুন"
@@ -57,7 +79,7 @@ class MainActivity : Activity() {
         }
 
         val btnStart = Button(this).apply {
-            text = "অ্যাপ চালু করুন (ইমোজি ভাসবে)"
+            text = "অ্যাপ চালু করুন"
             setOnClickListener {
                 startService(Intent(this@MainActivity, FloatingIconService::class.java))
                 finish()
@@ -66,6 +88,12 @@ class MainActivity : Activity() {
 
         layout.addView(title)
         layout.addView(btnPermission)
+        layout.addView(btnCalendar)
+        layout.addView(switchEmoji)
+        layout.addView(switchVoice)
+        layout.addView(switchBattery)
+        layout.addView(switchScreenTime)
+        layout.addView(switchCall)
         layout.addView(btnAlarm)
         layout.addView(btnStart)
 
