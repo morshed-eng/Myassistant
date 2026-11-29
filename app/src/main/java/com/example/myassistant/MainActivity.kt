@@ -52,7 +52,6 @@ class MainActivity : Activity() {
             isChecked = true
         }
 
-        // কাস্টম অ্যালার্ম বাটন
         val btnAlarm = Button(this).apply {
             text = "কাস্টম অ্যালার্ম সেট করুন"
             setOnClickListener {
