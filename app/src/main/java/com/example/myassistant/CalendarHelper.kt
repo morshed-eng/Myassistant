@@ -12,7 +12,7 @@ class CalendarHelper(private val context: Context, private val onEventFound: (St
         scope.launch {
             while (isActive) {
                 checkTodayEvents()
-                delay(60 * 60 * 1000L) // প্রতি ১ ঘণ্টায় চেক করবে
+                delay(60 * 60 * 1000L)
             }
         }
     }
