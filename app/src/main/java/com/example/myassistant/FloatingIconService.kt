@@ -24,6 +24,8 @@ class FloatingIconService : Service() {
     private lateinit var iconView: TextView
     private val scope = CoroutineScope(Dispatchers.Main + Job())
     private var tts: TextToSpeech? = null
+    private var lastBatteryLevel = -1
+    private var isCharging = false
 
     private val icons = listOf("🙂","😇","😊","😄","😃","😘","😌","😋","😛","🤗","😶","🙄","😶‍🌫","😗","😄","🙃","🤧","😷","🥸")
 
@@ -35,6 +37,7 @@ class FloatingIconService : Service() {
         startScreenTimeTracker()
         registerReceivers()
         startCalendarCheck()
+        startBatteryMonitor()
     }
 
     private fun setupTts() {
@@ -175,25 +178,43 @@ class FloatingIconService : Service() {
         } else {
             registerReceiver(callReceiver, callFilter)
         }
+    }
 
-        val batteryReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                val action = intent?.action
-                if (action == Intent.ACTION_POWER_CONNECTED) {
-                    val bm = getSystemService(BATTERY_SERVICE) as BatteryManager
-                    val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                    tts?.speak("your battery is at $level percent", TextToSpeech.QUEUE_FLUSH, null, "battery")
+    // চার্জ ১০% বাড়া/কমা ট্র্যাক করার লজিক
+    private fun startBatteryMonitor() {
+        scope.launch {
+            while (isActive) {
+                val bm = getSystemService(BATTERY_SERVICE) as BatteryManager
+                val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+                val charging = bm.isCharging
+
+                if (lastBatteryLevel == -1) {
+                    lastBatteryLevel = level
+                } else {
+                    // চার্জ ১০% বা তার বেশি বাড়লে
+                    if (level >= lastBatteryLevel + 10) {
+                        lastBatteryLevel = level
+                        tts?.speak("your battery is at $level percent", TextToSpeech.QUEUE_FLUSH, null, "bat")
+                    }
+                    // চার্জ ১০% বা তার বেশি কমলে
+                    else if (level <= lastBatteryLevel - 10) {
+                        lastBatteryLevel = level
+                        tts?.speak("your battery is at $level percent", TextToSpeech.QUEUE_FLUSH, null, "bat")
+                    }
                 }
+
+                delay(10_000L) // প্রতি ১০ সেকেন্ডে চেক করবে
             }
         }
-        registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_POWER_CONNECTED))
     }
 
     private fun startCalendarCheck() {
-        val calendarHelper = CalendarHelper(this) { eventName ->
-            tts?.speak("Good morning! আজকের দিনটা তোমার জন্য স্পেশাল। তুমি এই দিনটা ক্যালেন্ডারে $eventName নামে সেভ করে রেখেছো। Have a good day!", TextToSpeech.QUEUE_FLUSH, null, "cal")
+        if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_CALENDAR) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            val calendarHelper = CalendarHelper(this) { eventName ->
+                tts?.speak("Good morning! আজকের দিনটা তোমার জন্য স্পেশাল। তুমি এই দিনটা ক্যালেন্ডারে $eventName নামে সেভ করে রেখেছো. Have a good day!", TextToSpeech.QUEUE_FLUSH, null, "cal")
+            }
+            calendarHelper.startChecking()
         }
-        calendarHelper.startChecking()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
