@@ -42,16 +42,6 @@ class MainActivity : Activity() {
             }
         }
 
-        val switchVideo = Switch(this).apply {
-            text = "ভিডিও ভাসান (On/Off)"
-            isChecked = true
-        }
-
-        val switchVoice = Switch(this).apply {
-            text = "ভয়েস (On/Off)"
-            isChecked = true
-        }
-
         val btnAlarm = Button(this).apply {
             text = "কাস্টম অ্যালার্ম সেট করুন"
             setOnClickListener {
@@ -67,7 +57,7 @@ class MainActivity : Activity() {
         }
 
         val btnStart = Button(this).apply {
-            text = "অ্যাপ চালু করুন"
+            text = "অ্যাপ চালু করুন (ইমোজি ভাসবে)"
             setOnClickListener {
                 startService(Intent(this@MainActivity, FloatingIconService::class.java))
                 finish()
@@ -76,8 +66,6 @@ class MainActivity : Activity() {
 
         layout.addView(title)
         layout.addView(btnPermission)
-        layout.addView(switchVideo)
-        layout.addView(switchVoice)
         layout.addView(btnAlarm)
         layout.addView(btnStart)
 
