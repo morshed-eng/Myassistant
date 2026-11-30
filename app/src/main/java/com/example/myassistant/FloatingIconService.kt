@@ -60,7 +60,6 @@ class FloatingIconService : Service() {
 
     private fun showFloatingIcon() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-
         iconView = TextView(this).apply {
             text = icons[0]
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 60f)
@@ -160,7 +159,6 @@ class FloatingIconService : Service() {
         return (totalMs / (1000 * 60 * 60)).toInt()
     }
 
-    // আপনি যে কোডটা চেয়েছিলেন, সেটা এখানে বসানো হলো
     private fun registerReceivers() {
         val prefs = getSharedPreferences("MyAssistantPrefs", Context.MODE_PRIVATE)
         val userName = prefs.getString("userName", "") ?: ""
@@ -171,11 +169,7 @@ class FloatingIconService : Service() {
                 if (state == TelephonyManager.EXTRA_STATE_RINGING) {
                     val incomingNumber = intent?.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
                     val callerName = incomingNumber ?: "Unknown"
-                    val msg = if (userName.isNotEmpty()) {
-                        "$userName, your $callerName called you"
-                    } else {
-                        "your $callerName called you"
-                    }
+                    val msg = if (userName.isNotEmpty()) "$userName, your $callerName called you" else "your $callerName called you"
                     tts?.speak(msg, TextToSpeech.QUEUE_FLUSH, null, "call")
                 }
             }
@@ -200,8 +194,7 @@ class FloatingIconService : Service() {
                     if (level >= lastBatteryLevel + 10) {
                         lastBatteryLevel = level
                         tts?.speak("your battery is at $level percent", TextToSpeech.QUEUE_FLUSH, null, "bat")
-                    }
-                    else if (level <= lastBatteryLevel - 10) {
+                    } else if (level <= lastBatteryLevel - 10) {
                         lastBatteryLevel = level
                         tts?.speak("your battery is at $level percent", TextToSpeech.QUEUE_FLUSH, null, "bat")
                     }
