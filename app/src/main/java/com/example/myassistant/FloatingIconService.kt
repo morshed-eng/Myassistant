@@ -25,7 +25,6 @@ class FloatingIconService : Service() {
     private val scope = CoroutineScope(Dispatchers.Main + Job())
     private var tts: TextToSpeech? = null
     private var lastBatteryLevel = -1
-    private var isCharging = false
 
     private val icons = listOf("🙂","😇","😊","😄","😃","😘","😌","😋","😛","🤗","😶","🙄","😶‍🌫","😗","😄","🙃","🤧","😷","🥸")
 
@@ -161,14 +160,23 @@ class FloatingIconService : Service() {
         return (totalMs / (1000 * 60 * 60)).toInt()
     }
 
+    // আপনি যে কোডটা চেয়েছিলেন, সেটা এখানে বসানো হলো
     private fun registerReceivers() {
+        val prefs = getSharedPreferences("MyAssistantPrefs", Context.MODE_PRIVATE)
+        val userName = prefs.getString("userName", "") ?: ""
+
         val callReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 val state = intent?.getStringExtra(TelephonyManager.EXTRA_STATE)
                 if (state == TelephonyManager.EXTRA_STATE_RINGING) {
                     val incomingNumber = intent?.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
-                    val name = incomingNumber ?: "Unknown"
-                    tts?.speak("your $name called you", TextToSpeech.QUEUE_FLUSH, null, "call")
+                    val callerName = incomingNumber ?: "Unknown"
+                    val msg = if (userName.isNotEmpty()) {
+                        "$userName, your $callerName called you"
+                    } else {
+                        "your $callerName called you"
+                    }
+                    tts?.speak(msg, TextToSpeech.QUEUE_FLUSH, null, "call")
                 }
             }
         }
@@ -180,30 +188,25 @@ class FloatingIconService : Service() {
         }
     }
 
-    // চার্জ ১০% বাড়া/কমা ট্র্যাক করার লজিক
     private fun startBatteryMonitor() {
         scope.launch {
             while (isActive) {
                 val bm = getSystemService(BATTERY_SERVICE) as BatteryManager
                 val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                val charging = bm.isCharging
-
+                
                 if (lastBatteryLevel == -1) {
                     lastBatteryLevel = level
                 } else {
-                    // চার্জ ১০% বা তার বেশি বাড়লে
                     if (level >= lastBatteryLevel + 10) {
                         lastBatteryLevel = level
                         tts?.speak("your battery is at $level percent", TextToSpeech.QUEUE_FLUSH, null, "bat")
                     }
-                    // চার্জ ১০% বা তার বেশি কমলে
                     else if (level <= lastBatteryLevel - 10) {
                         lastBatteryLevel = level
                         tts?.speak("your battery is at $level percent", TextToSpeech.QUEUE_FLUSH, null, "bat")
                     }
                 }
-
-                delay(10_000L) // প্রতি ১০ সেকেন্ডে চেক করবে
+                delay(10_000L)
             }
         }
     }
